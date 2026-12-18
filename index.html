@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html>
+<body>
+(() => {
+  const prev = document.getElementById('fut27-manager');
+  if (prev) prev.remove();
+
+  const root = document.createElement('div');
+  root.id = 'fut27-manager';
+  Object.assign(root.style, {
+    position: 'fixed', inset: '0', width: '100vw', height: '100vh',
+    background: '#070b14', zIndex: '2147483647', fontFamily: 'system-ui, -apple-system, sans-serif',
+    color: '#f8fafc', display: 'flex', flexDirection: 'column', overflow: 'hidden', userSelect: 'none'
+  });
+
+  function el(tag, styles = {}, text = '') {
+    const node = document.createElement(tag);
+    Object.assign(node.style, styles);
+    if (text !== '') node.textContent = text;
+    return node;
+  }
+
+  const audio = new (window.AudioContext || window.webkitAudioContext)();
+  function sfx(freq, dur, type = 'triangle', vol = 0.08) {
+    if (audio.state === 'suspended') audio.resume();
+    const o = audio.createOscillator();
+    const g = audio.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, audio.currentTime);
+    o.frequency.exponentialRampToValueAtTime(45, audio.currentTime + dur);
+    g.gain.setValueAtTime(vol, audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + dur);
+    o.connect(g); g.connect(audio.destination);
+    o.start(); o.stop(audio.currentTime + dur);
+  }
+
+  const POOL = Array.of(
+    { name: 'L. Carter', pos: 'GK', ovr: 57, tier: 'bronze', pac: 54, sho: 45, pas: 55, def: 58 },
+    { name: 'M. Silva', pos: 'DEF', ovr: 58, tier: 'bronze', pac: 60, sho: 42, pas: 54, def: 60 },
+    { name: 'J. Vance', pos: 'DEF', ovr: 59, tier: 'bronze', pac: 58, sho: 44, pas: 52, def: 61 },
+    { name: 'T. Beck', pos: 'MID', ovr: 58, tier: 'bronze', pac: 61, sho: 55, pas: 60, def: 52 },
+    { name: 'K. Sato', pos: 'MID', ovr: 60, tier: 'bronze', pac: 64, sho: 56, pas: 62, def: 54 },
+    { name: 'D. Rossi', pos: 'ST', ovr: 59, tier: 'bronze', pac: 65, sho: 61, pas: 53, def: 35 },
+    { name: 'R. Gomez', pos: 'GK', ovr: 62, tier: 'bronze', pac: 58, sho: 50, pas: 58, def: 63 },
+    { name: 'A. Diallo', pos: 'DEF', ovr: 63, tier: 'bronze', pac: 66, sho: 48, pas: 57, def: 64 },
+    { name: 'H. Lind', pos: 'MID', ovr: 63, tier: 'bronze', pac: 65, sho: 60, pas: 65, def: 58 },
+    { name: 'P. Novak', pos: 'ST', ovr: 64, tier: 'bronze', pac: 68, sho: 66, pas: 56, def: 38 },
+    { name: 'C. Mendoza', pos: 'GK', ovr: 68, tier: 'silver', pac: 64, sho: 55, pas: 65, def: 69 },
+    { name: 'B. Traore', pos: 'DEF', ovr: 70, tier: 'silver', pac: 74, sho: 52, pas: 64, def: 71 },
+    { name: 'F. De Vries', pos: 'DEF', ovr: 72, tier: 'silver', pac: 71, sho: 55, pas: 68, def: 73 },
+    { name: 'N. Kovac', pos: 'MID', ovr: 71, tier: 'silver', pac: 73, sho: 68, pas: 73, def: 66 },
+    { name: 'S. Almada', pos: 'MID', ovr: 74, tier: 'silver', pac: 77, sho: 72, pas: 76, def: 64 },
+    { name: 'E. Barco', pos: 'ST', ovr: 72, tier: 'silver', pac: 79, sho: 74, pas: 66, def: 42 },
+    { name: 'G. Mamard', pos: 'GK', ovr: 75, tier: 'silver', pac: 70, sho: 60, pas: 70, def: 76 },
+    { name: 'M. Van De Ven', pos: 'DEF', ovr: 75, tier: 'silver', pac: 84, sho: 56, pas: 70, def: 76 },
+    { name: 'J. Mainoo', pos: 'MID', ovr: 75, tier: 'silver', pac: 75, sho: 70, pas: 77, def: 72 },
+    { name: 'R. Hojlund', pos: 'ST', ovr: 75, tier: 'silver', pac: 82, sho: 77, pas: 65, def: 44 },
+    { name: 'D. Raya', pos: 'GK', ovr: 81, tier: 'gold', pac: 76, sho: 68, pas: 80, def: 82 },
+    { name: 'J. Kounde', pos: 'DEF', ovr: 83, tier: 'gold', pac: 84, sho: 62, pas: 78, def: 84 },
+    { name: 'W. Saliba', pos: 'DEF', ovr: 85, tier: 'gold', pac: 82, sho: 58, pas: 76, def: 86 },
+    { name: 'A. Mac Allister', pos: 'MID', ovr: 83, tier: 'gold', pac: 76, sho: 80, pas: 85, def: 78 },
+    { name: 'F. Wirtz', pos: 'MID', ovr: 86, tier: 'gold', pac: 85, sho: 83, pas: 88, def: 62 },
+    { name: 'L. Martinez', pos: 'ST', ovr: 85, tier: 'gold', pac: 83, sho: 87, pas: 76, def: 52 },
+    { name: 'Alisson', pos: 'GK', ovr: 88, tier: 'gold', pac: 82, sho: 72, pas: 85, def: 89 },
+    { name: 'V. Van Dijk', pos: 'DEF', ovr: 88, tier: 'gold', pac: 79, sho: 64, pas: 77, def: 90 },
+    { name: 'J. Bellingham', pos: 'MID', ovr: 88, tier: 'gold', pac: 84, sho: 86, pas: 87, def: 80 },
+    { name: 'E. Haaland', pos: 'ST', ovr: 88, tier: 'gold', pac: 89, sho: 92, pas: 72, def: 48 },
+    { name: 'G. Buffon ICON', pos: 'GK', ovr: 92, tier: 'icon', pac: 86, sho: 75, pas: 86, def: 94 },
+    { name: 'P. Maldini ICON', pos: 'DEF', ovr: 94, tier: 'icon', pac: 89, sho: 70, pas: 85, def: 96 },
+    { name: 'Z. Zidane ICON', pos: 'MID', ovr: 95, tier: 'icon', pac: 87, sho: 92, pas: 96, def: 78 },
+    { name: 'K. Mbappe TOTY', pos: 'ST', ovr: 94, tier: 'icon', pac: 97, sho: 94, pas: 86, def: 45 },
+    { name: 'L. Messi TOTY', pos: 'ST', ovr: 95, tier: 'icon', pac: 91, sho: 95, pas: 97, def: 42 },
+    { name: 'Pele ICON', pos: 'ST', ovr: 96, tier: 'icon', pac: 95, sho: 96, pas: 93, def: 58 }
+  );
+
+  const PACKS = Array.of(
+    { id: 'bronze', name: 'Bronze Starter Pack', cost: 400, cards: 3, desc: '3 Players • Mostly Bronze, 12% Silver', weights: { bronze: 87, silver: 12, gold: 1, icon: 0 }, color: '#b45309' },
+    { id: 'silver', name: 'Silver Pro Pack', cost: 1100, cards: 3, desc: '3 Players • Guaranteed Silver+, 18% Gold', weights: { bronze: 0, silver: 81, gold: 18, icon: 1 }, color: '#64748b' },
+    { id: 'gold', name: 'Gold Rare Pack', cost: 2600, cards: 3, desc: '3 Players • Guaranteed Gold+, 6% Icon/TOTY', weights: { bronze: 0, silver: 0, gold: 94, icon: 6 }, color: '#eab308' },
+    { id: 'icon', name: 'Ultimate Icon / TOTY Pack', cost: 6500, cards: 3, desc: '3 Players • 45% Icon/TOTY, 55% High Gold', weights: { bronze: 0, silver: 0, gold: 55, icon: 45 }, color: '#06b6d4' }
+  );
+
+  const TIER_STYLE = {
+    bronze: { bg: 'linear-gradient(145deg, #78350f, #451a03)', border: '#d97706', badge: '#f59e0b', sell: 110 },
+    silver: { bg: 'linear-gradient(145deg, #475569, #1e293b)', border: '#cbd5e1', badge: '#e2e8f0', sell: 320 },
+    gold:   { bg: 'linear-gradient(145deg, #a16207, #713f12)', border: '#facc15', badge: '#fde047', sell: 850 },
+    icon:   { bg: 'linear-gradient(145deg, #0e7490, #1e1b4b)', border: '#22d3ee', badge: '#67e8f9', sell: 2400 }
+  };
+
+  let uidCounter = 1;
+  function makeCard(tpl) {
+    return Object.assign({}, tpl, { uid: uidCounter++ });
+  }
+
+  const state = {
+    coins: 1200,
+    season: 1,
+    trophies: 0,
+    tactic: 'Balanced',
+    tab: 'play',
+    club: new Array(),
+    lineup: { GK: null, DEF1: null, DEF2: null, MID1: null, MID2: null, ST: null },
+    schedule: new Array(),
+    table: new Array(),
+    playoffs: null,
+    liveMatch: null,
+    packReveal: null
+  };
+
+  const starterNames = Array.of('L. Carter', 'M. Silva', 'J. Vance', 'T. Beck', 'K. Sato', 'D. Rossi');
+  starterNames.forEach(n => {
+    const found = POOL.find(p => p.name === n);
+    if (found) state.club.push(makeCard(found));
+  });
+  autoBestLineup();
+
+  function autoBestLineup() {
+    const slots = Array.of(
+      { key: 'GK', pos: 'GK' }, { key: 'DEF1', pos: 'DEF' }, { key: 'DEF2', pos: 'DEF' },
+      { key: 'MID1', pos: 'MID' }, { key: 'MID2', pos: 'MID' }, { key: 'ST', pos: 'ST' }
+    );
+    const used = new Set();
+    for (const s of slots) {
+      const cands = state.club.filter(c => c.pos === s.pos && !used.has(c.uid)).sort((a, b) => b.ovr - a.ovr);
+      if (cands.at(0)) {
+        state.lineup[s.key] = cands.at(0).uid;
+        used.add(cands.at(0).uid);
+      } else {
+        state.lineup[s.key] = null;
+      }
+    }
+  }
+
+  function getLineupCards() {
+    return Object.values(state.lineup).map(id => state.club.find(c => c.uid === id)).filter(Boolean);
+  }
+
+  function getTeamRating() {
+    const cards = getLineupCards();
+    if (cards.length === 0) return 50;
+    return Math.round(cards.reduce((a, c) => a + c.ovr, 0) / 6);
+  }
+
+  // 11-Team League (Your Club + 10 Rivals = 20 Regular Season Matches)
+  function initSeason() {
+    const boost = (state.season - 1) * 5;
+    const rivals = Array.of(
+      { name: 'FC Basel United', ovr: Math.min(91, 58 + boost) },
+      { name: 'Sporting CP', ovr: Math.min(92, 60 + boost) },
+      { name: 'Ajax Amsterdam', ovr: Math.min(92, 62 + boost) },
+      { name: 'Athletic Bilbao', ovr: Math.min(93, 64 + boost) },
+      { name: 'AS Roma FC', ovr: Math.min(94, 67 + boost) },
+      { name: 'Borussia Dortmund', ovr: Math.min(95, 70 + boost) },
+      { name: 'Atletico Madrid', ovr: Math.min(95, 72 + boost) },
+      { name: 'Arsenal FC', ovr: Math.min(96, 75 + boost) },
+      { name: 'Bayern Munich', ovr: Math.min(97, 77 + boost) },
+      { name: 'Real Madrid CF', ovr: Math.min(98, 80 + boost) }
+    );
+
+    state.table = Array.of(
+      { name: 'YOUR CLUB FC', isUser: true, ovr: getTeamRating(), p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 },
+      ...rivals.map(r => ({ name: r.name, isUser: false, ovr: r.ovr, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }))
+    );
+
+    state.schedule = new Array();
+    // 2 Rounds against all 10 rivals (Home & Away) = 20 Games
+    for (let round = 0; round < 2; round++) {
+      for (let i = 0; i < rivals.length; i++) {
+        state.schedule.push({
+          matchNum: state.schedule.length + 1,
+          stage: 'LEAGUE',
+          opp: rivals.at(i).name,
+          oppOvr: rivals.at(i).ovr,
+          home: (round + i) % 2 === 0,
+          played: false,
+          score: null
+        });
+      }
+    }
+    state.playoffs = null;
+  }
+  initSeason();
+
+  function recordTableResult(teamA, teamB, gA, gB) {
+    teamA.p++; teamB.p++;
+    teamA.gf += gA; teamA.ga += gB;
+    teamB.gf += gB; teamB.ga += gA;
+    if (gA > gB) { teamA.w++; teamA.pts += 3; teamB.l++; }
+    else if (gB > gA) { teamB.w++; teamB.pts += 3; teamA.l++; }
+    else { teamA.d++; teamA.pts += 1; teamB.d++; teamB.pts += 1; }
+  }
+
+  function simulateAiFixtures() {
+    const aiTeams = state.table.filter(t => !t.isUser);
+    for (let i = 0; i < aiTeams.length; i += 2) {
+      if (!aiTeams.at(i + 1)) break;
+const a = aiTeams.at(i), b = aiTeams.at(i + 1);
+const diff = (a.ovr - b.ovr) * 0.08;
+const gA = Math.max(0, Math.round(Math.random() * 2.5 + diff));
+const gB = Math.max(0, Math.round(Math.random() * 2.5 - diff));
+recordTableResult(a, b, gA, gB);
+}
+}
+function getSortedTable() {
+return Array.from(state.table).sort((a, b) => (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf));
+}
+function simKnockoutAiMatch(teamA, teamB) {
+const diff = (teamA.ovr - teamB.ovr) * 0.09;
+let gA = Math.max(0, Math.round(Math.random() * 2.5 + diff));
+let gB = Math.max(0, Math.round(Math.random() * 2.5 - diff));
+let pens = '';
+let winner = gA > gB ? teamA : teamB;
+if (gA === gB) {
+const pA = 3 + Math.floor(Math.random() * 3);
+let pB = 3 + Math.floor(Math.random() * 3);
+if (pA === pB) pB = pA === 5 ? 4 : pA + 1;
+winner = pA > pB ? teamA : teamB;
+pens = ' (Pens ' + pA + '-' + pB + ')';
+}
+return { teamA, teamB, gA, gB, winner, scoreText: gA + ' - ' + gB + pens };
+}
+function setupPlayoffs() {
+const top4 = getSortedTable().slice(0, 4);
+const userSeed = top4.findIndex(t => t.isUser);
+if (userSeed === -1) {
+const rank = getSortedTable().findIndex(t => t.isUser) + 1;
+const prize = 300;
+state.coins += prize;
+alert('REGULAR SEASON OVER!\nYou finished #' + rank + ' of 11 (Top 4 qualify for Playoffs).\nConsolation Prize: +$' + prize);
+state.season++;
+initSeason();
+return;
+}
+// Semifinal Pairings: #1 vs #4, #2 vs #3
+const semi1 = { seedA: 1, teamA: top4.at(0), seedB: 4, teamB: top4.at(3), played: false, result: null };
+const semi2 = { seedA: 2, teamA: top4.at(1), seedB: 3, teamB: top4.at(2), played: false, result: null };
+// Simulate whichever Semifinal the user is NOT in
+const userSemi = (userSeed === 0 || userSeed === 3) ? semi1 : semi2;
+const aiSemi = (userSemi === semi1) ? semi2 : semi1;
+const aiRes = simKnockoutAiMatch(aiSemi.teamA, aiSemi.teamB);
+aiSemi.played = true;
+aiSemi.result = aiRes;
+const userOpp = userSemi.teamA.isUser ? userSemi.teamB : userSemi.teamA;
+state.playoffs = {
+round: 'SEMIFINAL',
+semi1,
+semi2,
+final: null,
+nextFixture: {
+matchNum: 'SF',
+stage: 'PLAYOFF SEMIFINAL',
+opp: userOpp.name,
+oppOvr: userOpp.ovr,
+home: true,
+played: false,
+score: null
+}
+};
+sfx(600, 0.35, 'triangle', 0.12);
+}
+function finishUserMatch(fixture, ug, og, penText = '') {
+fixture.played = true;
+fixture.score = ug + ' - ' + og + penText;
+// Handle Playoff Knockout Progression
+if (state.playoffs) {
+const po = state.playoffs;
+if (po.round === 'SEMIFINAL') {
+const userWon = ug > og || (ug === og && penText.includes('W'));
+const userSemi = po.semi1.teamA.isUser || po.semi1.teamB.isUser ? po.semi1 : po.semi2;
+const aiSemi = userSemi === po.semi1 ? po.semi2 : po.semi1;
+const userTeam = state.table.find(t => t.isUser);
+const oppTeam = state.table.find(t => t.name === fixture.opp);
+userSemi.played = true;
+userSemi.result = {
+teamA: userSemi.teamA, teamB: userSemi.teamB,
+gA: userSemi.teamA.isUser ? ug : og,
+gB: userSemi.teamB.isUser ? ug : og,
+winner: userWon ? userTeam : oppTeam,
+scoreText: ug + ' - ' + og + (penText ? ' ' + penText : '')
+};
+if (!userWon) {
+const earned = 450;
+state.coins += earned;
+alert('PLAYOFF SEMIFINAL DEFEAT!\nKnocked out by ' + fixture.opp + '.\nSemifinalist Bonus: +$' + earned);
+state.season++;
+initSeason();
+return earned;
+}
+// Advance to Championship Final!
+const finalOpp = aiSemi.result.winner;
+po.round = 'FINAL';
+po.final = { teamA: userTeam, teamB: finalOpp, played: false, result: null };
+po.nextFixture = {
+matchNum: 'FINAL',
+stage: 'CHAMPIONSHIP FINAL',
+opp: finalOpp.name,
+oppOvr: finalOpp.ovr,
+home: true,
+played: false,
+score: null
+};
+const earned = 650;
+state.coins += earned;
+sfx(680, 0.35, 'triangle', 0.14);
+return earned;
+} else if (po.round === 'FINAL') {
+const userWon = ug > og || (ug === og && penText.includes('W'));
+const earned = userWon ? 3200 : 1200;
+if (userWon) state.trophies++;
+state.coins += earned;
+alert(
+(userWon ? '🏆 SEASON ' + state.season + ' PLAYOFF CHAMPIONS!\n' : '🥈 CHAMPIONSHIP RUNNER-UP!\n') +
+'Final Score: YOUR CLUB FC ' + ug + ' - ' + og + ' ' + fixture.opp + ' ' + penText + '\n' +
+'Prize Payout: +$' + earned + '\n' +
+(userWon ? 'Division difficulty increases next season!' : 'So close! Upgrade your squad for next season!')
+);
+state.season++;
+initSeason();
+return earned;
+}
+}
+// Regular Season Match
+const userRow = state.table.find(t => t.isUser);
+userRow.ovr = getTeamRating();
+const oppRow = state.table.find(t => t.name === fixture.opp);
+recordTableResult(userRow, oppRow, ug, og);
+simulateAiFixtures();
+let earned = 80 + ug * 25;
+if (ug > og) { earned += 220; sfx(520, 0.3, 'triangle', 0.12); }
+else if (ug === og) { earned += 95; sfx(320, 0.2); }
+else { sfx(160, 0.25, 'sawtooth'); }
+state.coins += earned;
+if (state.schedule.every(m => m.played)) {
+setupPlayoffs();
+}
+return earned;
+}
+function getActiveFixture() {
+if (state.playoffs) return state.playoffs.nextFixture;
+return state.schedule.find(m => !m.played);
+}
+function resolvePenalties(myOvr, oppOvr) {
+let uP = 0, oP = 0;
+const edge = (myOvr - oppOvr) * 0.008;
+for (let r = 0; r < 5; r++) {
+if (Math.random() < Math.max(0.55, Math.min(0.92, 0.75 + edge))) uP++;
+if (Math.random() < Math.max(0.55, Math.min(0.92, 0.75 - edge))) oP++;
+}
+while (uP === oP) {
+const uS = Math.random() < 0.75 + edge;
+const oS = Math.random() < 0.75 - edge;
+if (uS && !oS) uP++;
+else if (oS && !uS) oP++;
+}
+const tag = uP > oP ? 'W' : 'L';
+return { uP, oP, text: '(Pens ' + uP + '-' + oP + ' ' + tag + ')' };
+}
+function instantSimMatch() {
+const next = getActiveFixture();
+if (!next) return;
+const myOvr = getTeamRating();
+const tacAtk = state.tactic === 'Attacking' ? 0.35 : (state.tactic === 'Defensive' ? -0.25 : 0);
+const tacDef = state.tactic === 'Defensive' ? -0.35 : (state.tactic === 'Attacking' ? 0.3 : 0);
+const edge = (myOvr - next.oppOvr) * 0.11 + (next.home ? 0.2 : -0.1);
+let ug = 0, og = 0;
+for (let c = 0; c < 6; c++) {
+if (Math.random() < Math.max(0.04, Math.min(0.45, 0.18 + edge * 0.08 + tacAtk * 0.08))) ug++;
+if (Math.random() < Math.max(0.04, Math.min(0.45, 0.18 - edge * 0.08 + tacDef * 0.08))) og++;
+}
+let penText = '';
+const logLines = new Array();
+if (state.playoffs && ug === og) {
+// Extra Time
+if (Math.random() < 0.32 + edge * 0.05) ug++;
+if (Math.random() < 0.32 - edge * 0.05) og++;
+if (ug === og) {
+const pen = resolvePenalties(myOvr, next.oppOvr);
+penText = pen.text;
+logLines.push("120' — PENALTY SHOOTOUT: YOUR CLUB " + pen.uP + " - " + pen.oP + " " + next.opp + "!");
+} else {
+logLines.push("120' — Extra Time Decider!");
+}
+}
+const earned = finishUserMatch(next, ug, og, penText);
+logLines.unshift("FT — " + next.stage + ": YOUR CLUB FC " + ug + " - " + og + " " + next.opp + " " + penText);
+logLines.push("Match Earnings: +$" + earned + " coins");
+state.liveMatch = { fixture: next, min: 90, ug, og, penText, done: true, earned, log: logLines };
+render();
+}
+let liveInterval = null;
+function startPlayByPlay(speedMs) {
+const next = getActiveFixture();
+if (!next) return;
+if (liveInterval) clearInterval(liveInterval);
+const isKnockout = Boolean(state.playoffs);
+state.liveMatch = {
+fixture: next, min: 0, maxMin: 90, ug: 0, og: 0, penText: '', done: false, earned: 0,
+log: Array.of("1' — Kickoff (" + next.stage + ")! YOUR CLUB FC (OVR " + getTeamRating() + ") vs " + next.opp + " (OVR " + next.oppOvr + ")")
+};
+render();
+liveInterval = setInterval(() => {
+const lm = state.liveMatch;
+if (!lm || lm.done) { clearInterval(liveInterval); return; }
+lm.min += 2;
+const myOvr = getTeamRating();
+const cards = getLineupCards();
+const striker = cards.find(c => c.pos === 'ST') || cards.at(0);
+const mid = cards.find(c => c.pos === 'MID') || cards.at(0);
+const gk = cards.find(c => c.pos === 'GK') || cards.at(0);
+const tacAtk = state.tactic === 'Attacking' ? 0.05 : (state.tactic === 'Defensive' ? -0.04 : 0);
+const tacDef = state.tactic === 'Defensive' ? -0.05 : (state.tactic === 'Attacking' ? 0.04 : 0);
+const edge = (myOvr - lm.fixture.oppOvr) * 0.009;
+const uChance = Math.max(0.015, Math.min(0.16, 0.055 + edge + tacAtk));
+const oChance = Math.max(0.015, Math.min(0.16, 0.055 - edge + tacDef));
+const roll = Math.random();
+if (roll < uChance) {
+lm.ug++;
+sfx(580, 0.22, 'triangle', 0.12);
+const scorer = Math.random() < 0.65 && striker ? striker.name : (mid ? mid.name : 'Forward');
+lm.log.unshift(lm.min + "' — GOAL! " + scorer + " buries it into the corner! (" + lm.ug + "-" + lm.og + ")");
+} else if (roll < uChance + oChance) {
+lm.og++;
+sfx(170, 0.22, 'sawtooth', 0.1);
+lm.log.unshift(lm.min + "' — GOAL for " + lm.fixture.opp + "! Clinical finish. (" + lm.ug + "-" + lm.og + ")");
+} else if (roll < uChance + oChance + 0.09) {
+const events = Array.of(
+lm.min + "' — Big save by " + (gk ? gk.name : 'your keeper') + " to deny a point-blank shot!",
+lm.min + "' — " + (mid ? mid.name : 'Midfielder') + " threads a dangerous pass, just wide!",
+lm.min + "' — Tactical foul in midfield to break up play.",
+lm.min + "' — Rattles the crossbar! Inches away!"
+);
+lm.log.unshift(events.at(Math.floor(Math.random() * events.length)));
+}
+if (lm.min >= 90 && lm.maxMin === 90 && isKnockout && lm.ug === lm.og) {
+lm.maxMin = 120;
+lm.log.unshift("90' — Tied after regulation! Heading into 30 minutes of EXTRA TIME!");
+}
+if (lm.min >= lm.maxMin) {
+lm.min = lm.maxMin;
+if (isKnockout && lm.ug === lm.og) {
+const pen = resolvePenalties(myOvr, lm.fixture.oppOvr);
+lm.penText = pen.text;
+lm.log.unshift("120' — PENALTY SHOOTOUT: YOUR CLUB " + pen.uP + " - " + pen.oP + " " + lm.fixture.opp + "!");
+}
+lm.done = true;
+clearInterval(liveInterval);
+lm.earned = finishUserMatch(lm.fixture, lm.ug, lm.og, lm.penText);
+lm.log.unshift(lm.maxMin + "' — FULL TIME! Earned +$" + lm.earned + " coins.");
+}
+render();
+}, speedMs);
+}
+function openPack(packId) {
+const pack = PACKS.find(p => p.id === packId);
+if (!pack || state.coins < pack.cost) return;
+state.coins -= pack.cost;
+sfx(440, 0.35, 'sine', 0.12);
+const pulled = new Array();
+for (let i = 0; i < pack.cards; i++) {
+const r = Math.random() * 100;
+let tier = 'bronze';
+if (r < pack.weights.icon) tier = 'icon';
+else if (r < pack.weights.icon + pack.weights.gold) tier = 'gold';
+else if (r < pack.weights.icon + pack.weights.gold + pack.weights.silver) tier = 'silver';
+const tierPool = POOL.filter(c => c.tier === tier);
+const chosen = tierPool.at(Math.floor(Math.random() * tierPool.length));
+const card = makeCard(chosen);
+state.club.push(card);
+pulled.push(card);
+}
+autoBestLineup();
+state.packReveal = { packName: pack.name, cards: pulled };
+render();
+}
+function quickSellCard(uid) {
+if (Object.values(state.lineup).includes(uid)) return;
+const idx = state.club.findIndex(c => c.uid === uid);
+if (idx === -1) return;
+const card = state.club.at(idx);
+const val = TIER_STYLE[card.tier].sell;
+state.club.splice(idx, 1);
+state.coins += val;
+sfx(620, 0.1, 'triangle', 0.07);
+render();
+}
+function assignToLineup(uid) {
+const card = state.club.find(c => c.uid === uid);
+if (!card) return;
+if (card.pos === 'GK') state.lineup.GK = uid;
+else if (card.pos === 'ST') state.lineup.ST = uid;
+else if (card.pos === 'DEF') {
+if (state.lineup.DEF1 === uid || state.lineup.DEF2 === uid) return;
+state.lineup.DEF2 = state.lineup.DEF1;
+state.lineup.DEF1 = uid;
+} else if (card.pos === 'MID') {
+if (state.lineup.MID1 === uid || state.lineup.MID2 === uid) return;
+state.lineup.MID2 = state.lineup.MID1;
+state.lineup.MID1 = uid;
+}
+sfx(480, 0.08);
+render();
+}
+function buildCardNode(c, showActions) {
+const st = TIER_STYLE[c.tier];
+const inXI = Object.values(state.lineup).includes(c.uid);
+const cardBox = el('div', {
+background: st.bg, border: '2px solid ' + st.border, borderRadius: '10px', padding: '10px',
+width: '150px', display: 'flex', flexDirection: 'column', gap: '6px',
+boxShadow: '0 6px 18px rgba(0,0,0,0.55)'
+});
+const top = el('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' });
+top.append(
+el('span', { fontSize: '20px', fontWeight: '900', color: st.badge }, String(c.ovr)),
+el('span', { background: 'rgba(0,0,0,0.45)', padding: '2px 7px', borderRadius: '4px', fontSize: '11px', fontWeight: '800' }, c.pos)
+);
+const nm = el('div', { fontWeight: '800', fontSize: '13px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }, c.name);
+const stats = el('div', {
+display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '3px', fontSize: '11px',
+color: '#e2e8f0', background: 'rgba(0,0,0,0.3)', padding: '6px', borderRadius: '5px'
+});
+stats.append(
+el('span', {}, 'PAC ' + c.pac), el('span', {}, 'SHO ' + c.sho),
+el('span', {}, 'PAS ' + c.pas), el('span', {}, 'DEF ' + c.def)
+);
+cardBox.append(top, nm, stats);
+if (inXI) {
+cardBox.append(el('div', {
+textAlign: 'center', fontSize: '10px', fontWeight: '800', color: '#4ade80',
+background: 'rgba(20,83,45,0.6)', padding: '3px', borderRadius: '4px'
+}, 'STARTING XI'));
+} else if (showActions) {
+const row = el('div', { display: 'flex', gap: '4px', marginTop: '2px' });
+const bStart = el('button', {
+flex: '1', padding: '4px', border: 'none', borderRadius: '4px',
+background: '#2563eb', color: '#fff', fontSize: '10px', fontWeight: '800', cursor: 'pointer'
+}, 'START');
+bStart.onclick = () => assignToLineup(c.uid);
+const bSell = el('button', {
+flex: '1', padding: '4px', border: 'none', borderRadius: '4px',
+background: '#dc2626', color: '#fff', fontSize: '10px', fontWeight: '800', cursor: 'pointer'
+}, '+$' + st.sell);
+bSell.onclick = () => quickSellCard(c.uid);
+row.append(bStart, bSell);
+cardBox.append(row);
+}
+return cardBox;
+}
+function render() {
+root.innerHTML = '';
+const ovr = getTeamRating();
+const nextMatch = getActiveFixture();
+const playedCount = state.schedule.filter(m => m.played).length;
+const header = el('div', {
+display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+padding: '12px 24px', background: '#0f172a', borderBottom: '1px solid #1e293b'
+});
+const hLeft = el('div', { display: 'flex', alignItems: 'center', gap: '14px' });
+const stageLabel = state.playoffs
+? 'SEASON ' + state.season + ' • PLAYOFF ' + state.playoffs.round
+: 'SEASON ' + state.season + ' • MATCH ' + Math.min(20, playedCount + 1) + '/20';
+hLeft.append(
+el('span', { fontSize: '19px', fontWeight: '900', color: '#38bdf8' }, 'FUT 27 MANAGER'),
+el('span', {
+background: state.playoffs ? '#7c3aed' : '#1e293b', padding: '4px 10px', borderRadius: '6px',
+fontSize: '12px', fontWeight: '800', color: state.playoffs ? '#fff' : '#94a3b8'
+}, stageLabel),
+el('span', { background: '#1e293b', padding: '4px 10px', borderRadius: '6px', fontSize: '12px', fontWeight: '700', color: '#facc15' },
+'TROPHIES: ' + state.trophies)
+);
+const hRight = el('div', { display: 'flex', alignItems: 'center', gap: '14px' });
+hRight.append(
+el('div', { background: '#1e293b', padding: '5px 14px', borderRadius: '8px', border: '1px solid #334155', fontSize: '13px', fontWeight: '800', color: '#4ade80' }, 'TEAM OVR: ' + ovr),
+el('div', { background: '#1e293b', padding: '5px 14px', borderRadius: '8px', border: '1px solid #334155', fontSize: '14px', fontWeight: '900', color: '#facc15' }, '$' + state.coins.toLocaleString())
+);
+const exitBtn = el('button', {
+background: '#dc2626', color: '#fff', border: 'none', padding: '6px 12px',
+borderRadius: '6px', fontWeight: '800', cursor: 'pointer', fontSize: '12px'
+}, 'EXIT');
+exitBtn.onclick = () => { if (liveInterval) clearInterval(liveInterval); root.remove(); };
+hRight.append(exitBtn);
+header.append(hLeft, hRight);
+root.append(header);
+const nav = el('div', {
+display: 'flex', gap: '8px', padding: '10px 24px', background: '#0b1120', borderBottom: '1px solid #1e293b'
+});
+const tabs = Array.of(
+{ id: 'play', label: 'MATCHDAY & SIM' },
+{ id: 'packs', label: 'PACK STORE' },
+{ id: 'squad', label: 'SQUAD & CLUB (' + state.club.length + ')' },
+{ id: 'table', label: '11-TEAM TABLE' },
+{ id: 'playoffs', label: state.playoffs ? 'PLAYOFFS (LIVE!)' : 'PLAYOFFS BRACKET' }
+);
+tabs.forEach(t => {
+const btn = el('button', {
+padding: '8px 16px', borderRadius: '6px', border: 'none', fontWeight: '800', fontSize: '12.5px', cursor: 'pointer',
+background: state.tab === t.id ? '#2563eb' : (t.id === 'playoffs' && state.playoffs ? '#7c3aed' : '#1e293b'),
+color: state.tab === t.id || (t.id === 'playoffs' && state.playoffs) ? '#fff' : '#94a3b8'
+}, t.label);
+btn.onclick = () => { state.tab = t.id; render(); };
+nav.append(btn);
+});
+root.append(nav);
+const body = el('div', { flex: '1', overflowY: 'auto', padding: '20px 24px' });
+if (state.tab === 'play') {
+const grid = el('div', { display: 'grid', gridTemplateColumns: '1fr 1.2fr', gap: '20px', maxWidth: '1150px', margin: '0 auto' });
+const leftCard = el('div', {
+background: '#0f172a', border: '1px solid #1e293b', borderRadius: '12px', padding: '18px',
+display: 'flex', flexDirection: 'column', gap: '14px'
+});
+const fixTitle = state.playoffs
+? 'KNOCKOUT MATCH — ' + nextMatch.stage
+: 'NEXT FIXTURE (GAME ' + (nextMatch ? nextMatch.matchNum : 20) + ' OF 20)';
+leftCard.append(el('div', { fontSize: '12px', fontWeight: '800', color: state.playoffs ? '#c084fc' : '#38bdf8' }, fixTitle));
+if (nextMatch) {
+const vsBox = el('div', {
+background: '#1e293b', borderRadius: '10px', padding: '16px', display: 'flex',
+justifyContent: 'space-between', alignItems: 'center'
+});
+const sideA = el('div', { textAlign: 'center', flex: '1' });
+sideA.append(el('div', { fontWeight: '900', fontSize: '15px' }, 'YOUR CLUB FC'), el('div', { fontSize: '12px', color: '#4ade80', fontWeight: '800' }, 'OVR ' + ovr));
+const sideB = el('div', { textAlign: 'center', flex: '1' });
+sideB.append(el('div', { fontWeight: '900', fontSize: '15px' }, nextMatch.opp), el('div', { fontSize: '12px', color: '#f87171', fontWeight: '800' }, 'OVR ' + nextMatch.oppOvr));
+vsBox.append(sideA, el('div', { fontWeight: '900', fontSize: '16px', color: '#64748b' }, 'VS'), sideB);
+leftCard.append(vsBox);
+const tacRow = el('div', { display: 'flex', gap: '8px', alignItems: 'center' });
+tacRow.append(el('span', { fontSize: '12px', color: '#94a3b8', fontWeight: '700' }, 'Tactic:'));
+Array.of('Defensive', 'Balanced', 'Attacking').forEach(tac => {
+const tb = el('button', {
+padding: '5px 10px', borderRadius: '5px', border: 'none', fontSize: '11.5px', fontWeight: '700', cursor: 'pointer',
+background: state.tactic === tac ? '#0284c7' : '#1e293b', color: '#fff'
+}, tac);
+tb.onclick = () => { state.tactic = tac; render(); };
+tacRow.append(tb);
+});
+leftCard.append(tacRow);
+const btnGrid = el('div', { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' });
+const b1 = el('button', { padding: '11px', border: 'none', borderRadius: '8px', background: '#16a34a', color: '#fff', fontWeight: '800', cursor: 'pointer', fontSize: '13px' }, 'PLAY-BY-PLAY (1x)');
+b1.onclick = () => startPlayByPlay(280);
+const b3 = el('button', { padding: '11px', border: 'none', borderRadius: '8px', background: '#0284c7', color: '#fff', fontWeight: '800', cursor: 'pointer', fontSize: '13px' }, 'FAST LIVE (3x)');
+b3.onclick = () => startPlayByPlay(85);
+const bs = el('button', { gridColumn: 'span 2', padding: '11px', border: 'none', borderRadius: '8px', background: '#7c3aed', color: '#fff', fontWeight: '800', cursor: 'pointer', fontSize: '13px' }, 'INSTANT SIM MATCH');
+bs.onclick = instantSimMatch;
+btnGrid.append(b1, b3, bs);
+leftCard.append(btnGrid);
+}
+leftCard.append(el('div', { fontSize: '12px', fontWeight: '800', color: '#94a3b8', marginTop: '4px' }, 'SEASON ' + state.season + ' SCHEDULE (20 GAMES)'));
+const schedList = el('div', { maxHeight: '230px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px' });
+state.schedule.forEach(m => {
+const row = el('div', {
+display: 'flex', justifyContent: 'space-between', padding: '6px 10px', borderRadius: '5px',
+background: m.played ? '#1e293b' : '#0b1120', color: m.played ? '#cbd5e1' : '#64748b'
+});
+row.append(
+el('span', {}, '#' + m.matchNum + ' vs ' + m.opp + ' (OVR ' + m.oppOvr + ')'),
+el('span', { fontWeight: '800', color: '#f8fafc' }, m.played ? m.score : 'Upcoming')
+);
+schedList.append(row);
+});
+leftCard.append(schedList);
+const rightCard = el('div', {
+background: '#0f172a', border: '1px solid #1e293b', borderRadius: '12px', padding: '18px',
+display: 'flex', flexDirection: 'column', gap: '12px'
+});
+rightCard.append(el('div', { fontSize: '12px', fontWeight: '800', color: '#38bdf8' }, 'LIVE MATCH BROADCAST'));
+if (state.liveMatch) {
+const lm = state.liveMatch;
+const sb = el('div', { background: '#1e293b', borderRadius: '10px', padding: '14px', textAlign: 'center' });
+sb.append(
+el('div', { fontSize: '12px', fontWeight: '800', color: '#4ade80' }, lm.done ? 'FULL TIME' : lm.min + "' LIVE"),
+el('div', { fontSize: '24px', fontWeight: '900', margin: '4px 0' },
+'YOUR CLUB ' + lm.ug + ' - ' + lm.og + ' ' + lm.fixture.opp + (lm.penText ? ' ' + lm.penText : ''))
+);
+if (lm.done) {
+sb.append(el('div', { fontSize: '13px', fontWeight: '800', color: '#facc15' }, 'Match Reward: +$' + lm.earned + ' Coins'));
+}
+rightCard.append(sb);
+const feed = el('div', {
+flex: '1', maxHeight: '330px', overflowY: 'auto', background: '#070b14',
+border: '1px solid #1e293b', borderRadius: '8px', padding: '12px',
+display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px'
+});
+lm.log.forEach(line => {
+const isGoal = line.includes('GOAL!') || line.includes('PENALTY');
+feed.append(el('div', {
+padding: '7px 10px', borderRadius: '6px',
+background: isGoal ? 'rgba(22,163,74,0.22)' : '#0f172a',
+borderLeft: '3px solid ' + (isGoal ? '#22c55e' : '#334155')
+}, line));
+});
+rightCard.append(feed);
+} else {
+rightCard.append(el('div', {
+flex: '1', display: 'flex', alignItems: 'center', justifyContent: 'center',
+color: '#64748b', fontWeight: '700', textAlign: 'center', padding: '40px'
+}, 'Select Play-by-Play or Instant Sim on the left to kick off your next match!'));
+}
+grid.append(leftCard, rightCard);
+body.append(grid);
+}
+if (state.tab === 'packs') {
+const wrap = el('div', { maxWidth: '1100px', margin: '0 auto' });
+if (state.packReveal) {
+const rev = el('div', {
+background: '#0f172a', border: '2px solid #38bdf8', borderRadius: '14px', padding: '20px',
+marginBottom: '22px', textAlign: 'center'
+});
+rev.append(el('div', { fontSize: '16px', fontWeight: '900', color: '#38bdf8', marginBottom: '14px' },
+state.packReveal.packName.toUpperCase() + ' OPENED!'));
+const row = el('div', { display: 'flex', justifyContent: 'center', gap: '16px', flexWrap: 'wrap' });
+state.packReveal.cards.forEach(c => row.append(buildCardNode(c, false)));
+rev.append(row);
+const okBtn = el('button', {
+marginTop: '16px', padding: '8px 22px', borderRadius: '6px', border: 'none',
+background: '#2563eb', color: '#fff', fontWeight: '800', cursor: 'pointer'
+}, 'SEND TO CLUB');
+okBtn.onclick = () => { state.packReveal = null; render(); };
+rev.append(okBtn);
+wrap.append(rev);
+}
+const pGrid = el('div', { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' });
+PACKS.forEach(p => {
+const can = state.coins >= p.cost;
+const pCard = el('div', {
+background: '#0f172a', border: '2px solid ' + p.color, borderRadius: '12px', padding: '18px',
+display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '14px'
+});
+const top = el('div');
+top.append(
+el('div', { fontSize: '17px', fontWeight: '900', color: '#fff' }, p.name),
+el('div', { fontSize: '12px', color: '#94a3b8', marginTop: '6px', lineHeight: '1.4' }, p.desc)
+);
+const buyBtn = el('button', {
+width: '100%', padding: '11px', border: 'none', borderRadius: '8px', fontWeight: '900', fontSize: '14px',
+cursor: can ? 'pointer' : 'not-allowed',
+background: can ? p.color : '#1e293b',
+color: can ? '#fff' : '#64748b'
+}, 'BUY PACK — $' + p.cost.toLocaleString());
+if (can) buyBtn.onclick = () => openPack(p.id);
+pCard.append(top, buyBtn);
+pGrid.append(pCard);
+});
+wrap.append(pGrid);
+body.append(wrap);
+}
+if (state.tab === 'squad') {
+const wrap = el('div', { maxWidth: '1150px', margin: '0 auto' });
+const topRow = el('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' });
+topRow.append(el('div', { fontSize: '14px', fontWeight: '900', color: '#38bdf8' }, 'STARTING XI (6-A-SIDE FORMATION)'));
+const autoBtn = el('button', {
+padding: '7px 14px', border: 'none', borderRadius: '6px', background: '#16a34a',
+color: '#fff', fontWeight: '800', fontSize: '12px', cursor: 'pointer'
+}, 'AUTO-PICK HIGHEST OVR');
+autoBtn.onclick = () => { autoBestLineup(); render(); };
+topRow.append(autoBtn);
+wrap.append(topRow);
+const xiRow = el('div', {
+display: 'flex', gap: '12px', flexWrap: 'wrap', background: '#0f172a',
+padding: '16px', borderRadius: '12px', border: '1px solid #1e293b', marginBottom: '22px'
+});
+getLineupCards().forEach(c => xiRow.append(buildCardNode(c, false)));
+wrap.append(xiRow);
+wrap.append(el('div', { fontSize: '14px', fontWeight: '900', color: '#94a3b8', marginBottom: '12px' },
+'CLUB RESERVES (SWAP INTO XI OR QUICK-SELL FOR COINS)'));
+const resRow = el('div', { display: 'flex', gap: '12px', flexWrap: 'wrap' });
+state.club
+.filter(c => !Object.values(state.lineup).includes(c.uid))
+.sort((a, b) => b.ovr - a.ovr)
+.forEach(c => resRow.append(buildCardNode(c, true)));
+wrap.append(resRow);
+body.append(wrap);
+}
+if (state.tab === 'table') {
+const wrap = el('div', {
+maxWidth: '940px', margin: '0 auto', background: '#0f172a',
+border: '1px solid #1e293b', borderRadius: '12px', overflow: 'hidden'
+});
+wrap.append(el('div', {
+padding: '12px 16px', background: '#1e293b', fontSize: '12px', fontWeight: '800', color: '#4ade80'
+}, 'TOP 4 CLUBS QUALIFY FOR THE CHAMPIONS KNOCKOUT PLAYOFFS AFTER GAME 20'));
+const table = el('table', { width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' });
+const thead = el('thead');
+const hRow = el('tr', { background: '#0b1120', color: '#94a3b8', fontSize: '11.5px' });
+Array.of('POS', 'CLUB', 'OVR', 'MP', 'W', 'D', 'L', 'GD', 'PTS').forEach(col => {
+hRow.append(el('th', { padding: '11px' }, col));
+});
+thead.append(hRow);
+table.append(thead);
+const tbody = el('tbody');
+getSortedTable().forEach((t, i) => {
+const isPlayoffSpot = i < 4;
+const tr = el('tr', {
+borderBottom: i === 3 ? '2px dashed #4ade80' : '1px solid #1e293b',
+background: t.isUser ? 'rgba(37,99,235,0.24)' : (isPlayoffSpot ? 'rgba(22,163,74,0.06)' : 'transparent'),
+fontWeight: t.isUser ? '900' : '600'
+});
+Array.of(
+'#' + (i + 1) + (isPlayoffSpot ? ' (Q)' : ''), t.name, String(t.ovr), String(t.p),
+String(t.w), String(t.d), String(t.l), String(t.gf - t.ga), String(t.pts)
+).forEach((val, idx) => {
+const td = el('td', {
+padding: '10px 11px',
+color: idx === 1 && t.isUser ? '#38bdf8' : (idx === 8 ? '#facc15' : (idx === 0 && isPlayoffSpot ? '#4ade80' : '#f8fafc')),
+fontWeight: idx === 8 ? '900' : 'inherit'
+}, val);
+tr.append(td);
+});
+tbody.append(tr);
+});
+table.append(tbody);
+wrap.append(table);
+body.append(wrap);
+}
+if (state.tab === 'playoffs') {
+const wrap = el('div', { maxWidth: '1000px', margin: '0 auto' });
+if (!state.playoffs) {
+const top4 = getSortedTable().slice(0, 4);
+const box = el('div', {
+background: '#0f172a', border: '1px solid #1e293b', borderRadius: '12px', padding: '24px', textAlign: 'center'
+});
+box.append(
+el('div', { fontSize: '18px', fontWeight: '900', color: '#c084fc', marginBottom: '8px' }, 'TOP-4 CHAMPIONS PLAYOFF PICTURE'),
+el('div', { fontSize: '13px', color: '#94a3b8', marginBottom: '20px' },
+'Complete all 20 regular-season games to lock in the Top 4 seeds (#1 vs #4, #2 vs #3).')
+);
+const grid = el('div', { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', textAlign: 'left' });
+const s1 = el('div', { background: '#1e293b', padding: '16px', borderRadius: '10px' });
+s1.append(
+el('div', { fontSize: '11px', fontWeight: '800', color: '#38bdf8', marginBottom: '6px' }, 'PROJECTED SEMIFINAL 1'),
+el('div', { fontWeight: '800' }, '#1 ' + top4.at(0).name + ' (OVR ' + top4.at(0).ovr + ')'),
+el('div', { color: '#64748b', fontSize: '12px', margin: '4px 0' }, 'vs'),
+el('div', { fontWeight: '800' }, '#4 ' + top4.at(3).name + ' (OVR ' + top4.at(3).ovr + ')')
+);
+const s2 = el('div', { background: '#1e293b', padding: '16px', borderRadius: '10px' });
+s2.append(
+el('div', { fontSize: '11px', fontWeight: '800', color: '#38bdf8', marginBottom:
+'6px' }, 'PROJECTED SEMIFINAL 2'),
+el('div', { fontWeight: '800' }, '#2 ' + top4.at(1).name + ' (OVR ' + top4.at(1).ovr + ')'),
+el('div', { color: '#64748b', fontSize: '12px', margin: '4px 0' }, 'vs'),
+el('div', { fontWeight: '800' }, '#3 ' + top4.at(2).name + ' (OVR ' + top4.at(2).ovr + ')')
+);
+grid.append(s1, s2);
+box.append(grid);
+wrap.append(box);
+} else {
+const po = state.playoffs;
+const bracket = el('div', {
+background: '#0f172a', border: '2px solid #7c3aed', borderRadius: '14px', padding: '24px'
+});
+bracket.append(el('div', { fontSize: '20px', fontWeight: '900', color: '#c084fc', marginBottom: '18px', textAlign: 'center' },
+'SEASON ' + state.season + ' CHAMPIONS PLAYOFF BRACKET'));
+const cols = el('div', { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', alignItems: 'center' });
+const semisCol = el('div', { display: 'flex', flexDirection: 'column', gap: '16px' });
+Array.of(po.semi1, po.semi2).forEach((sm, idx) => {
+const card = el('div', { background: '#1e293b', padding: '16px', borderRadius: '10px', border: '1px solid #334155' });
+card.append(
+el('div', { fontSize: '11px', fontWeight: '800', color: '#38bdf8', marginBottom: '8px' }, 'SEMIFINAL ' + (idx + 1)),
+el('div', { fontWeight: '800', color: sm.teamA.isUser ? '#4ade80' : '#fff' }, '#' + sm.seedA + ' ' + sm.teamA.name),
+el('div', { fontWeight: '800', color: sm.teamB.isUser ? '#4ade80' : '#fff', marginTop: '4px' }, '#' + sm.seedB + ' ' + sm.teamB.name),
+el('div', { marginTop: '10px', fontSize: '12px', fontWeight: '800', color: '#facc15' },
+sm.played ? 'Result: ' + sm.result.scoreText + ' — Winner: ' + sm.result.winner.name : 'Status: Ready on Matchday Tab')
+);
+semisCol.append(card);
+});
+const finalCol = el('div', { background: '#1e293b', padding: '20px', borderRadius: '12px', border: '2px solid #facc15', textAlign: 'center' });
+finalCol.append(el('div', { fontSize: '13px', fontWeight: '900', color: '#facc15', marginBottom: '10px' }, 'CHAMPIONSHIP FINAL ($3,200 + TROPHY)'));
+if (po.final) {
+finalCol.append(
+el('div', { fontSize: '16px', fontWeight: '900' }, po.final.teamA.name),
+el('div', { color: '#94a3b8', margin: '6px 0', fontWeight: '800' }, 'VS'),
+el('div', { fontSize: '16px', fontWeight: '900' }, po.final.teamB.name),
+el('div', { marginTop: '12px', fontSize: '12px', color: '#4ade80', fontWeight: '800' }, 'Go to Matchday & Sim tab to play the Final!')
+);
+} else {
+finalCol.append(el('div', { color: '#94a3b8', fontSize: '13px' }, 'Winners of Semifinal 1 & Semifinal 2 advance here!'));
+}
+cols.append(semisCol, finalCol);
+bracket.append(cols);
+wrap.append(bracket);
+}
+body.append(wrap);
+}
+root.append(body);
+}
+document.body.appendChild(root);
+render();
+})();
+  <script>
+    document.getElementById("greeting").textContent = "Hello from JavaScript!";
+  </script>
+</body>
+</html>
